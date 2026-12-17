@@ -1,0 +1,94 @@
+name: Release Models
+
+on:
+  push:
+    tags:
+      - "m*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing model tag to package and publish (e.g. m2026.12.18)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Package and verify model release
+        id: pkg
+        shell: bash
+        env:
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$PUSH_TAG}"
+          [[ "$tag" =~ ^m[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[1-9][0-9]*)?$ ]] || { echo "::error::tag must look like m2026.12.18"; exit 1; }
+          commit="$(git rev-parse --verify "refs/tags/$tag^{commit}")"
+          git checkout --detach "$commit"
+          notes="releases/${tag}.md"
+          test -f "$notes" || { echo "::error::missing $notes in $tag"; exit 1; }
+          python3 scripts/package-models.py \
+            --version "$tag" \
+            --models-dir models \
+            --out-dir release-assets \
+            --min-app-version 0.4.0
+          (cd release-assets && sha256sum --check --strict SHA256SUMS.txt)
+          {
+            echo "tag=$tag"
+            echo "notes=$notes"
+            echo "commit=$commit"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub model release (immutable history)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          NOTES: ${{ steps.pkg.outputs.notes }}
+        run: |
+          set -euo pipefail
+          assets=(
+            release-assets/model-manifest.json
+            release-assets/naruto-models-desktop.tar.gz
+            release-assets/naruto-models-mobile.tar.gz
+            release-assets/SHA256SUMS.txt
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            existing="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            if [[ -n "$existing" ]]; then
+              echo "::error::Model release $TAG already has assets; historical model releases are immutable."
+              exit 1
+            fi
+            gh release upload "$TAG" "${assets[@]}"
+            gh release edit "$TAG" --title "AI 模型包 $TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "${assets[@]}" --verify-tag --title "AI 模型包 $TAG" --notes-file "$NOTES"
+          fi
+      - name: Mirror to Gitee if GITEE_TOKEN configured
+        if: ${{ env.HAS_GITEE == 'true' }}
+        shell: bash
+        env:
+          HAS_GITEE: ${{ secrets.GITEE_TOKEN != '' }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_TARGET_COMMITISH: ${{ steps.pkg.outputs.commit }}
+          GITEE_MODEL_GIT_DIR: ${{ github.workspace }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          NOTES: ${{ steps.pkg.outputs.notes }}
+        run: |
+          set -euo pipefail
+          bash scripts/publish-models-gitee.sh "$TAG" "$NOTES" \
+            release-assets/model-manifest.json \
+            release-assets/naruto-models-desktop.tar.gz \
+            release-assets/naruto-models-mobile.tar.gz \
+            release-assets/SHA256SUMS.txt
