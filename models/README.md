@@ -5,7 +5,7 @@
 - **桌面端（Windows x64）**：标准 ONNX（`INT8` CPU 量化版 + `FP32` DirectML GPU 加速版），通过 ONNX Runtime / DirectML 运行，支持 **混合（CPU+GPU）/ 纯独显 / 纯 CPU** 三档切换。
 - **移动端（Android 12+）**：静态折叠为零依赖 **`NTM1`（FP16 权重）** 格式，总计仅 **6.98 MiB** 未压缩直映 APK，由项目自研纯 C++17 ARM64 NEON `8×12` FMLA / x86_64 AVX `6×16` 内核执行，不引入任何第三方推理框架。
 
-> **开源许可说明**：本目录中的模型结构、权重文件（`.onnx` / `.ntm` / `avatar_gallery_128d*.bin`）及配套推理代码按仓库根目录 [LICENSE](../LICENSE)（MIT）开源；其中 `M3` 以 `timm` 的 `MobileNetV4-Conv-Small`（Apache-2.0）为预训练骨干微调。游戏画面元素、角色名称及商标权利仍归各自版权方所有，详见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
+> **许可说明（MITNC-1.0）**：本目录中的自研模型结构、权重文件（`.onnx` / `.ntm` / `avatar_gallery_128d*.bin`）、基准数据及配套推理代码采用仓库根目录 [LICENSE](../LICENSE) 的 **MIT + NO CLAUDE License（`MITNC-1.0` / `LicenseRef-MITNC-1.0`）**——除明确排除 Anthropic / Claude 及其关联方、爬虫、训练/微调/蒸馏/评测管线与产品外，对其他所有人保持 MIT 级别自由使用、修改与分发权限。其中 `M3` 以 `timm` 的 `MobileNetV4-Conv-Small`（Apache-2.0）为预训练骨干微调。游戏画面元素、角色名称及商标权利仍归各自版权方所有，详见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
 
 ---
 
@@ -44,6 +44,24 @@ models/
 ```
 
 > Windows 单文件便携版 `timer-app.exe` 在构建时会打包 [`internal/neural/embedded/models.tar.gz`](../internal/neural/embedded/models.tar.gz)，并在 CI 中通过 [`scripts/release/prepare-directml.py`](../scripts/release/prepare-directml.py) 校验并内嵌官方 DirectML 运行库；仓库本身不提交微软 DLL。
+
+---
+
+## 独立模型发布、免重启热更新与历史版本保留
+
+AI 模型与软件本体版本**完全解耦**，独立挂载在专用模型仓库的 GitHub / Gitee Releases，方便随新忍者与训练迭代高频更新，且 **GitHub 与 Gitee 均永久保留全部历史模型版本**（不删旧版）：
+
+- **GitHub 独立模型仓库**：https://github.com/fangxiaobaiqaq1/naruto-substitute-models/releases
+- **Gitee 国内模型镜像**：https://gitee.com/xiaobaiqaq/naruto-substitute-models/releases
+- **版本号规范**：按日期编号 `mYYYY.MM.DD`（同日二次发布用 `mYYYY.MM.DD.2`），如首个基线版 **`m2026.12.18`**。
+- **单次发布产物（每版合计仅 ~13.3 MiB）**：
+  - `model-manifest.json`（含 `schema_version`、`model_version`、`min_app_version`、`desktop_format=onnx-v1`、`mobile_format=ntm1` 与双端包 SHA-256）
+  - `naruto-models-desktop.tar.gz`（~6.8 MiB，仅含模型与图库，复用软件内置 DirectML 运行库）
+  - `naruto-models-mobile.tar.gz`（~6.5 MiB，Android `NTM1` + FP16 图库）
+  - `SHA256SUMS.txt`（全部附件 SHA-256 校验清单）
+- **客户端热更新与历史回滚**：
+  - Windows（`关于与更新 → AI 模型独立更新与历史版本`）与 Android（`主界面 → AI 模型独立更新 / 历史版本回滚`）均支持 Gitee / GitHub 双源检查、SHA-256 与最低软件版本兼容校验、**免重启热重载**；
+  - 新下载的模型存放在独立版本目录（Windows：`%LOCALAPPDATA%\naruto-timer\models\versions\<tag>\`；Android：`filesDir/neural-models/versions/<tag>/`），**不会删除旧的历史版本或内置基线模型**，可随时离线切换任意已保留历史版本或一键恢复内置模型；若加载异常会自动回退原模型/内置模型。
 
 ---
 

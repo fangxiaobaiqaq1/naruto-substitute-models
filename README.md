@@ -1,4 +1,6 @@
-# 火影忍者手游替身计时器 · 开源端侧 AI 模型独立发布仓库
+# 火影忍者手游替身计时器 · 端侧 AI 模型独立发布仓库
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 本仓库是 [naruto-substitute-timer](https://github.com/fangxiaobaiqaq1/naruto-substitute-timer) 的**独立 AI 模型发布与历史归档仓库**，同步镜像至 [Gitee (`xiaobaiqaq/naruto-substitute-models`)](https://gitee.com/xiaobaiqaq/naruto-substitute-models)。
 
@@ -25,4 +27,4 @@
 
 ## 许可
 
-本仓库自研模型结构与权重采用 [MIT License](LICENSE)（`M3` 骨干微调自 Apache-2.0 的 `MobileNetV4-Conv-Small`）。游戏角色名称、画面与商标权利仍归各自版权方所有。
+本仓库自研模型结构、权重文件、特征图库与配套打包脚本采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`LicenseRef-MITNC-1.0`）：除明确排除 **Anthropic / Claude** 及其关联方、爬虫、训练/微调/蒸馏/评测管线与产品外，对其他所有人保留 MIT 级别自由使用、修改与分发权限。其中 `M3` 骨干微调自 Apache-2.0 的 `MobileNetV4-Conv-Small`；游戏角色名称、画面与商标权利仍归各自版权方所有。
